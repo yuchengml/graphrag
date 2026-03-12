@@ -112,12 +112,28 @@ def _merge_entities(entity_dfs) -> pd.DataFrame:
 
 def _merge_relationships(relationship_dfs) -> pd.DataFrame:
     all_relationships = pd.concat(relationship_dfs, ignore_index=False)
+    
+    if "type" not in all_relationships.columns:
+        return (
+            all_relationships.groupby(["source", "target"], sort=False)
+            .agg(
+                description=("description", list),
+                text_unit_ids=("source_id", list),
+                weight=("weight", "sum"),
+            )
+            .reset_index()
+        )
+        
+    def _combine_types(x):
+        return ", ".join(list(set(y.strip() for z in x.dropna() for y in str(z).split(",") if y.strip())))
+        
     return (
         all_relationships.groupby(["source", "target"], sort=False)
         .agg(
             description=("description", list),
             text_unit_ids=("source_id", list),
             weight=("weight", "sum"),
+            type=("type", _combine_types),
         )
         .reset_index()
     )

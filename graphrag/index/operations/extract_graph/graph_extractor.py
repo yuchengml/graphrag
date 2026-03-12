@@ -236,12 +236,13 @@ class GraphExtractor:
 
                 if (
                     record_attributes[0] == '"relationship"'
-                    and len(record_attributes) >= 5
+                    and len(record_attributes) >= 6
                 ):
                     # add this record as edge
                     source = clean_str(record_attributes[1].upper())
                     target = clean_str(record_attributes[2].upper())
-                    edge_description = clean_str(record_attributes[3])
+                    edge_type = clean_str(record_attributes[3].upper())
+                    edge_description = clean_str(record_attributes[4])
                     edge_source_id = clean_str(str(source_doc_id))
                     try:
                         weight = float(record_attributes[-1])
@@ -273,6 +274,12 @@ class GraphExtractor:
                                         edge_description,
                                     })
                                 )
+                            edge_type = ", ".join(
+                                list({
+                                    *_unpack_types(edge_data),
+                                    edge_type,
+                                })
+                            )
                             edge_source_id = ", ".join(
                                 list({
                                     *_unpack_source_ids(edge_data),
@@ -282,6 +289,7 @@ class GraphExtractor:
                     graph.add_edge(
                         source,
                         target,
+                        type=edge_type,
                         weight=weight,
                         description=edge_description,
                         source_id=edge_source_id,
@@ -293,6 +301,11 @@ class GraphExtractor:
 def _unpack_descriptions(data: Mapping) -> list[str]:
     value = data.get("description", None)
     return [] if value is None else value.split("\n")
+
+
+def _unpack_types(data: Mapping) -> list[str]:
+    value = data.get("type", None)
+    return [] if value is None else value.split(", ")
 
 
 def _unpack_source_ids(data: Mapping) -> list[str]:
